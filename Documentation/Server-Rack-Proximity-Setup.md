@@ -115,7 +115,7 @@ The metric values above are initial placeholder values. The telemetry script rep
 ## 7. Add simulated telemetry
 
 1. Create a C# script named DataCenterTelemetry in Assets/Scripts.
-2. Replace its contents with the following code:
+2. Replace its contents with the following initial telemetry script:
 
 ~~~csharp
 using UnityEngine;
@@ -154,11 +154,79 @@ public class DataCenterTelemetry : MonoBehaviour
 5. In the Inspector, assign the four matching TextMeshPro objects from ServerRackInfoPanel to the Temperature Text, CPU Usage Text, Memory Usage Text, and Power Usage Text fields.
 6. Enter Play mode and walk into the rack trigger area. The dashboard should appear and the four readings should change every two seconds.
 
-> These are simulated demonstration values, not live sensor readings. The current script uses random ranges and does not yet implement alert thresholds or n8n communication.
+> These are simulated demonstration values, not live sensor readings. Section 7.1 extends this script with temperature-based alert states.
+
+## 7.1 Add temperature alert states
+
+This update extends DataCenterTelemetry with an alert text field and three temperature-based states. Keep the temperature random so the dashboard reflects changing simulated readings. The alert state is evaluated each time the telemetry values update.
+
+1. Under ServerRackInfoPanel, create **UI > Text - TextMeshPro**.
+2. Rename the new object **AlertStatusText**.
+3. Set its initial text to **ALERT: NORMAL**, choose a font size such as 20, and position it below PowerUsageText.
+4. Replace the contents of DataCenterTelemetry.cs with this updated script:
+
+~~~csharp
+using UnityEngine;
+using TMPro;
+
+public class DataCenterTelemetry : MonoBehaviour
+{
+    [Header("Dashboard UI")]
+    public TMP_Text temperatureText;
+    public TMP_Text cpuUsageText;
+    public TMP_Text memoryUsageText;
+    public TMP_Text powerUsageText;
+    public TMP_Text alertStatusText;
+
+    void Start()
+    {
+        InvokeRepeating(nameof(UpdateTelemetry), 1f, 2f);
+    }
+
+    void UpdateTelemetry()
+    {
+        float temperature = Random.Range(22f, 36f);
+        int cpu = Random.Range(20, 90);
+        int memory = Random.Range(40, 85);
+        int power = Random.Range(350, 600);
+
+        temperatureText.text = $"TEMPERATURE: {temperature:F1} °C";
+        cpuUsageText.text = $"CPU USAGE: {cpu}%";
+        memoryUsageText.text = $"MEMORY USAGE: {memory}%";
+        powerUsageText.text = $"POWER USAGE: {power} W";
+
+        if (temperature >= 35f)
+        {
+            alertStatusText.text = "ALERT: CRITICAL";
+            alertStatusText.color = Color.red;
+        }
+        else if (temperature >= 30f)
+        {
+            alertStatusText.text = "ALERT: WARNING";
+            alertStatusText.color = new Color(1f, 0.55f, 0f);
+        }
+        else
+        {
+            alertStatusText.text = "ALERT: NORMAL";
+            alertStatusText.color = Color.cyan;
+        }
+    }
+}
+~~~
+
+5. Select **TelemetryController** in the Hierarchy. In the DataCenterTelemetry component, drag **AlertStatusText** into the new **Alert Status Text** field.
+6. Keep the existing four TextMeshPro references assigned.
+7. Save the script and enter Play mode. The readings continue to update every two seconds, and the alert changes according to the generated temperature:
+   - **NORMAL:** temperature below 30°C.
+   - **WARNING:** temperature from 30°C to below 35°C.
+   - **CRITICAL:** temperature of 35°C or higher.
+
+> All readings and alert states are simulated for this prototype. The alert thresholds are demonstration logic, not operational data-center safety limits.
 
 ## Current implementation notes
 
 - The proximity trigger and panel visibility have been tested in the Unity scene.
 - The dashboard is visible when the player enters the rack area.
 - Simulated temperature, CPU, memory, and power values update every two seconds.
-- Next planned steps: visual alert states, then Unity-to-n8n webhook integration.
+- Temperature-based NORMAL, WARNING, and CRITICAL alert states have been added and tested.
+- Next planned step: Unity-to-n8n webhook integration.
