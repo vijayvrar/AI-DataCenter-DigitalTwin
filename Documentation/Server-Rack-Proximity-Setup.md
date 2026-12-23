@@ -223,6 +223,143 @@ public class DataCenterTelemetry : MonoBehaviour
 
 > All readings and alert states are simulated for this prototype. The alert thresholds are demonstration logic, not operational data-center safety limits.
 
+
+## 7.2 Send telemetry to n8n using a webhook
+
+This update extends the working Section 7.1 script. It keeps the same simulated readings and dashboard alert states, and sends each reading to n8n as a JSON HTTP POST request every two seconds.
+
+1. Replace the contents of `Assets/Scripts/DataCenterTelemetry.cs` with the complete script below.
+2. Save the script and return to Unity. Wait for the script to compile.
+3. Select **TelemetryController** in the Hierarchy.
+4. In the Inspector, keep all five existing TextMeshPro references assigned.
+5. Expand the **n8n Webhook** section and paste the n8n **Production URL** into **N8n Webhook Url**.
+6. Save the scene and enter Play mode. The dashboard should continue updating, while Unity sends telemetry to n8n every two seconds.
+
+~~~csharp
+using System;
+using System.Collections;
+using UnityEngine;
+using UnityEngine.Networking;
+using TMPro;
+
+public class DataCenterTelemetry : MonoBehaviour
+{
+    [Header("Dashboard UI")]
+    public TMP_Text temperatureText;
+    public TMP_Text cpuUsageText;
+    public TMP_Text memoryUsageText;
+    public TMP_Text powerUsageText;
+    public TMP_Text alertStatusText;
+
+    [Header("n8n Webhook")]
+    [SerializeField] private string n8nWebhookUrl = "";
+
+    [Serializable]
+    private class TelemetryPayload
+    {
+        public float temperature;
+        public int cpu;
+        public int memory;
+        public int power;
+        public string alert;
+    }
+
+    void Start()
+    {
+        InvokeRepeating(nameof(UpdateTelemetry), 1f, 2f);
+    }
+
+    void UpdateTelemetry()
+    {
+        float temperature = UnityEngine.Random.Range(22f, 36f);
+        int cpu = UnityEngine.Random.Range(20, 90);
+        int memory = UnityEngine.Random.Range(40, 85);
+        int power = UnityEngine.Random.Range(350, 600);
+
+        string alert;
+
+        if (temperature >= 35f)
+        {
+            alert = "CRITICAL";
+            alertStatusText.text = "ALERT: CRITICAL";
+            alertStatusText.color = Color.red;
+        }
+        else if (temperature >= 30f)
+        {
+            alert = "WARNING";
+            alertStatusText.text = "ALERT: WARNING";
+            alertStatusText.color = new Color(1f, 0.55f, 0f);
+        }
+        else
+        {
+            alert = "NORMAL";
+            alertStatusText.text = "ALERT: NORMAL";
+            alertStatusText.color = Color.cyan;
+        }
+
+        temperatureText.text = $"TEMPERATURE: {temperature:F1} °C";
+        cpuUsageText.text = $"CPU USAGE: {cpu}%";
+        memoryUsageText.text = $"MEMORY USAGE: {memory}%";
+        powerUsageText.text = $"POWER USAGE: {power} W";
+
+        if (!string.IsNullOrWhiteSpace(n8nWebhookUrl))
+        {
+            TelemetryPayload payload = new TelemetryPayload
+            {
+                temperature = temperature,
+                cpu = cpu,
+                memory = memory,
+                power = power,
+                alert = alert
+            };
+
+            StartCoroutine(SendTelemetryToN8n(payload));
+        }
+    }
+
+    private IEnumerator SendTelemetryToN8n(TelemetryPayload payload)
+    {
+        string json = JsonUtility.ToJson(payload);
+
+        using (UnityWebRequest request = UnityWebRequest.Post(n8nWebhookUrl, json, "application/json"))
+        {
+            request.timeout = 10;
+            yield return request.SendWebRequest();
+
+            if (request.result == UnityWebRequest.Result.Success)
+            {
+                Debug.Log("Telemetry sent to n8n: " + json);
+
+                if (!string.IsNullOrEmpty(request.downloadHandler.text))
+                {
+                    Debug.Log("n8n response: " + request.downloadHandler.text);
+                }
+            }
+            else
+            {
+                Debug.LogError("n8n webhook error: " + request.error);
+            }
+        }
+    }
+}
+~~~
+
+The request body contains the current temperature, CPU, memory, power, and alert state. For example:
+
+~~~json
+{
+  "temperature": 29.5,
+  "cpu": 68,
+  "memory": 77,
+  "power": 427,
+  "alert": "NORMAL"
+}
+~~~
+
+The example values are illustrative; Unity generates new simulated readings during Play mode.
+
+> Use the **Production URL** from the n8n Webhook node after publishing the workflow. Do not use the Test URL for continuous production requests. Keep the personal webhook URL in the Unity Inspector and out of the public GitHub repository.
+
 ## Current implementation notes
 
 - The proximity trigger and panel visibility have been tested in the Unity scene.
@@ -254,32 +391,9 @@ This section connects the simulated Unity telemetry to an n8n workflow using an 
 
 > The Test URL is only for a workflow listening for a test event. The Production URL is used by the published workflow. Do not mix the two URLs.
 
-### 8.2 Update the Unity telemetry script
+### 8.2 Configure Unity and test the workflow
 
-1. Create or replace `Assets/Scripts/DataCenterTelemetry.cs` with the version in the repository.
-2. The script generates temperature, CPU, memory, and power readings and updates the dashboard every two seconds.
-3. It evaluates the local temperature alert state:
-   - **NORMAL:** below 30°C.
-   - **WARNING:** 30°C to below 35°C.
-   - **CRITICAL:** 35°C or higher.
-4. It serializes the readings as JSON and sends them to n8n using an HTTP POST request with the `application/json` content type.
-5. In Unity, select **TelemetryController** and locate the **n8n Webhook** section in the DataCenterTelemetry Inspector.
-6. Paste the n8n **Production URL** into the **N8n Webhook Url** field. Do not commit a personal webhook URL to the public repository.
-7. Save the scene and enter Play mode.
-
-The JSON request body has this shape:
-
-~~~json
-{
-  "temperature": 29.5,
-  "cpu": 68,
-  "memory": 77,
-  "power": 427,
-  "alert": "NORMAL"
-}
-~~~
-
-The numeric values above are an example only. Unity generates new simulated values on each update.
+Follow **Section 7.2** to replace the Unity script and enter the n8n Production URL in the Inspector. Then continue with the verification steps below.
 
 ### 8.3 Verify the end-to-end workflow
 
