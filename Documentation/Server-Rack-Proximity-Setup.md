@@ -230,3 +230,66 @@ public class DataCenterTelemetry : MonoBehaviour
 - Simulated temperature, CPU, memory, and power values update every two seconds.
 - Temperature-based NORMAL, WARNING, and CRITICAL alert states have been added and tested.
 - Next planned step: Unity-to-n8n webhook integration.
+
+
+## 8. Connect Unity telemetry to n8n
+
+This section connects the simulated Unity telemetry to an n8n workflow using an HTTP POST webhook. The tested setup sends a JSON payload every two seconds. The n8n workflow evaluates the incoming telemetry, prepares an alert response, merges the selected branch output, and returns a response to Unity.
+
+### 8.1 Prepare the n8n workflow
+
+1. Create an n8n workflow and add a **Webhook** node.
+2. Set **HTTP Method** to **POST**.
+3. Set the webhook **Respond** option to **Using 'Respond to Webhook' Node**.
+4. Add the condition and response nodes:
+   - An **If** node to check the incoming temperature/alert condition.
+   - Additional **If** logic for the next alert level, if required.
+   - **Edit Fields** nodes to prepare the alert fields such as `alertLevel` and `message` for each branch.
+   - A **Merge** node in **Append** mode to collect the selected branch output.
+   - An **Edit Fields** node to add response metadata such as `system`, `processedAt`, and `source`.
+   - A **Respond to Webhook** node at the end of the workflow.
+5. Connect the selected output branches to the Merge node, then connect Merge to the final Edit Fields node and Respond to Webhook.
+6. Test the workflow using the Webhook node's **Test URL** and confirm that the incoming JSON fields appear under the Webhook node's `body`.
+7. Once the test is successful, **Publish** the workflow and use its **Production URL**. Production webhook calls trigger the published workflow automatically; you do not need to click Execute Workflow for each request.
+
+> The Test URL is only for a workflow listening for a test event. The Production URL is used by the published workflow. Do not mix the two URLs.
+
+### 8.2 Update the Unity telemetry script
+
+1. Create or replace `Assets/Scripts/DataCenterTelemetry.cs` with the version in the repository.
+2. The script generates temperature, CPU, memory, and power readings and updates the dashboard every two seconds.
+3. It evaluates the local temperature alert state:
+   - **NORMAL:** below 30°C.
+   - **WARNING:** 30°C to below 35°C.
+   - **CRITICAL:** 35°C or higher.
+4. It serializes the readings as JSON and sends them to n8n using an HTTP POST request with the `application/json` content type.
+5. In Unity, select **TelemetryController** and locate the **n8n Webhook** section in the DataCenterTelemetry Inspector.
+6. Paste the n8n **Production URL** into the **N8n Webhook Url** field. Do not commit a personal webhook URL to the public repository.
+7. Save the scene and enter Play mode.
+
+The JSON request body has this shape:
+
+~~~json
+{
+  "temperature": 29.5,
+  "cpu": 68,
+  "memory": 77,
+  "power": 427,
+  "alert": "NORMAL"
+}
+~~~
+
+The numeric values above are an example only. Unity generates new simulated values on each update.
+
+### 8.3 Verify the end-to-end workflow
+
+1. Keep the n8n workflow **Published**.
+2. Enter Unity Play mode. The script sends one telemetry request every two seconds.
+3. Open the n8n **Executions** tab. A new production execution should appear for each incoming webhook request.
+4. Open an execution and confirm that the Webhook, condition, selected Edit Fields branch, Merge, final Edit Fields, and Respond to Webhook nodes show successful execution.
+5. In the Unity Console, check for **Telemetry sent to n8n** and the returned **n8n response** log.
+6. Exit Play mode to stop the repeated telemetry requests.
+
+> Each production webhook request triggers an execution automatically while the workflow is Published and the n8n instance is running. The Editor's test-listening indicator is separate from production executions.
+
+> All telemetry is simulated. The current integration demonstrates data transfer and threshold-based workflow routing; it is not connected to physical data-center equipment and does not implement a trained predictive model.
