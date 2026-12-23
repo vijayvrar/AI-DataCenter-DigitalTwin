@@ -226,14 +226,14 @@ public class DataCenterTelemetry : MonoBehaviour
 
 ## 7.2 Send telemetry to n8n using a webhook
 
-This update extends the working Section 7.1 script. It keeps the same simulated readings and dashboard alert states, and sends each reading to n8n as a JSON HTTP POST request every two seconds.
+This update extends the working Section 7.1 script. It keeps the same simulated readings and dashboard alert states, and sends each reading to n8n as a JSON HTTP POST request every ten seconds.
 
 1. Replace the contents of `Assets/Scripts/DataCenterTelemetry.cs` with the complete script below.
 2. Save the script and return to Unity. Wait for the script to compile.
 3. Select **TelemetryController** in the Hierarchy.
 4. In the Inspector, keep all five existing TextMeshPro references assigned.
 5. Expand the **n8n Webhook** section and paste the n8n **Production URL** into **N8n Webhook Url**.
-6. Save the scene and enter Play mode. The dashboard should continue updating, while Unity sends telemetry to n8n every two seconds.
+6. Save the scene and enter Play mode. The dashboard should continue updating, while Unity sends telemetry to n8n every ten seconds.
 
 ~~~csharp
 using System;
@@ -266,7 +266,7 @@ public class DataCenterTelemetry : MonoBehaviour
 
     void Start()
     {
-        InvokeRepeating(nameof(UpdateTelemetry), 1f, 2f);
+        InvokeRepeating(nameof(UpdateTelemetry), 1f, 10f);
     }
 
     void UpdateTelemetry()
@@ -364,14 +364,14 @@ The example values are illustrative; Unity generates new simulated readings duri
 
 - The proximity trigger and panel visibility have been tested in the Unity scene.
 - The dashboard is visible when the player enters the rack area.
-- Simulated temperature, CPU, memory, and power values update every two seconds.
+- Simulated temperature, CPU, memory, and power values update every ten seconds.
 - Temperature-based NORMAL, WARNING, and CRITICAL alert states have been added and tested.
-- Next planned step: Unity-to-n8n webhook integration.
+- Unity-to-n8n webhook integration is configured and tested.
 
 
 ## 8. Connect Unity telemetry to n8n
 
-This section connects the simulated Unity telemetry to an n8n workflow using an HTTP POST webhook. The tested setup sends a JSON payload every two seconds. The n8n workflow evaluates the incoming telemetry, prepares an alert response, merges the selected branch output, and returns a response to Unity.
+This section connects the simulated Unity telemetry to an n8n workflow using an HTTP POST webhook. The tested setup sends a JSON payload every ten seconds. The n8n workflow evaluates the incoming telemetry, prepares an alert response, merges the selected branch output, and returns a response to Unity.
 
 ### 8.1 Prepare the n8n workflow
 
@@ -398,7 +398,7 @@ Follow **Section 7.2** to replace the Unity script and enter the n8n Production 
 ### 8.3 Verify the end-to-end workflow
 
 1. Keep the n8n workflow **Published**.
-2. Enter Unity Play mode. The script sends one telemetry request every two seconds.
+2. Enter Unity Play mode. The script sends one telemetry request every ten seconds.
 3. Open the n8n **Executions** tab. A new production execution should appear for each incoming webhook request.
 4. Open an execution and confirm that the Webhook, condition, selected Edit Fields branch, Merge, final Edit Fields, and Respond to Webhook nodes show successful execution.
 5. In the Unity Console, check for **Telemetry sent to n8n** and the returned **n8n response** log.
