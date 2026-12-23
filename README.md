@@ -47,8 +47,23 @@ See the full tested walkthrough: [Server Rack Proximity and Monitoring Panel](Do
 - [x] Debug script added for trigger verification.
 - [x] Monitoring panel created, connected, and shown/hidden by proximity.
 - [x] Monitoring panel positioned on the right side of the Game view.
-- [ ] Add monitoring labels and simulated telemetry values.
+- [x] Dashboard title and server status text added.
+- [x] Temperature, CPU, memory, and power metrics added to the dashboard.
+- [x] DataCenterTelemetry script created and attached to a TelemetryController GameObject.
+- [x] TextMeshPro UI references assigned to the telemetry script.
+- [x] Simulated telemetry values verified to update every two seconds in Play mode.
+- [ ] Add visual alert states (normal, warning, critical).
 - [ ] Connect Unity to n8n through a webhook for monitoring and automation.
+
+## Simulated telemetry
+
+The current dashboard displays simulated values for:
+- Temperature (°C)
+- CPU usage (%)
+- Memory usage (%)
+- Power usage (W)
+
+The DataCenterTelemetry component generates new sample readings every two seconds and updates the four TextMeshPro UI fields. These values are for demonstration only; they are not readings from physical data-center equipment.
 
 ## Note
 This is a learning and workshop prototype. Monitoring values will be simulated unless and until a real data source is connected.
