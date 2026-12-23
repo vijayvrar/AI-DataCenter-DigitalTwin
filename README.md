@@ -52,8 +52,10 @@ See the full tested walkthrough: [Server Rack Proximity and Monitoring Panel](Do
 - [x] DataCenterTelemetry script created and attached to a TelemetryController GameObject.
 - [x] TextMeshPro UI references assigned to the telemetry script.
 - [x] Simulated telemetry values verified to update every two seconds in Play mode.
-- [ ] Add visual alert states (normal, warning, critical).
-- [ ] Connect Unity to n8n through a webhook for monitoring and automation.
+- [x] Add temperature-based alert states (normal, warning, critical).
+- [x] Connect Unity telemetry to the published n8n production webhook.
+- [x] Configure n8n condition branches, alert response fields, Merge, and Respond to Webhook.
+- [x] Verify recurring production executions from Unity every two seconds.
 
 ## Simulated telemetry
 
@@ -67,3 +69,26 @@ The DataCenterTelemetry component generates new sample readings every two second
 
 ## Note
 This is a learning and workshop prototype. Monitoring values will be simulated unless and until a real data source is connected.
+
+
+## Unity-to-n8n integration
+
+The `DataCenterTelemetry` component sends simulated telemetry to an n8n production webhook every two seconds using HTTP POST with a JSON payload. The workflow routes the incoming data through temperature/alert conditions, prepares an alert message, and returns a webhook response.
+
+Example payload:
+
+~~~json
+{
+  "temperature": 29.5,
+  "cpu": 68,
+  "memory": 77,
+  "power": 427,
+  "alert": "NORMAL"
+}
+~~~
+
+Configure the **Production URL** in the Unity Inspector under **TelemetryController > DataCenterTelemetry > n8n Webhook**. The webhook URL is intentionally not stored in this repository. Keep the n8n workflow Published while testing production requests; each incoming request starts an execution automatically.
+
+See [Section 8 of the setup guide](Documentation/Server-Rack-Proximity-Setup.md#8-connect-unity-telemetry-to-n8n) for the n8n workflow and Unity configuration steps.
+
+The telemetry is simulated for demonstration purposes and is not sourced from physical data-center equipment.
