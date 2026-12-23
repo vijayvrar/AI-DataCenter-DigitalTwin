@@ -28,7 +28,7 @@ public class DataCenterTelemetry : MonoBehaviour
 
     void Start()
     {
-        InvokeRepeating(nameof(UpdateTelemetry), 1f, 2f);
+        InvokeRepeating(nameof(UpdateTelemetry), 1f, 10f);
     }
 
     void UpdateTelemetry()
