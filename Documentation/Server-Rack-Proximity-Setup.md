@@ -86,8 +86,79 @@ Expected Console messages when the player enters and exits:
 
 After confirming the trigger, remove or disable the debug component and use ServerRackProximity for the monitoring panel.
 
+## 6. Build the simple monitoring dashboard
+
+Under ServerRackInfoPanel, create TextMeshPro UI text objects for the dashboard. The tested hierarchy is:
+
+~~~text
+DataCenterCanvas
+  ServerRackInfoPanel
+    DashboardTitle
+    ServerStatusText
+    TemperatureText
+    CPUUsageText
+    MemoryUsageText
+    PowerUsageText
+  TelemetryController
+~~~
+
+Set the text content and arrange the fields vertically:
+- DashboardTitle: SERVER RACK 01
+- ServerStatusText: STATUS: ONLINE
+- TemperatureText: TEMPERATURE: 24 °C
+- CPUUsageText: CPU USAGE: 35%
+- MemoryUsageText: MEMORY USAGE: 62%
+- PowerUsageText: POWER USAGE: 450 W
+
+The metric values above are initial placeholder values. The telemetry script replaces them with simulated readings during Play mode.
+
+## 7. Add simulated telemetry
+
+1. Create a C# script named DataCenterTelemetry in Assets/Scripts.
+2. Replace its contents with the following code:
+
+~~~csharp
+using UnityEngine;
+using TMPro;
+
+public class DataCenterTelemetry : MonoBehaviour
+{
+    [Header("Dashboard UI")]
+    public TMP_Text temperatureText;
+    public TMP_Text cpuUsageText;
+    public TMP_Text memoryUsageText;
+    public TMP_Text powerUsageText;
+
+    void Start()
+    {
+        InvokeRepeating(nameof(UpdateTelemetry), 1f, 2f);
+    }
+
+    void UpdateTelemetry()
+    {
+        float temperature = Random.Range(22f, 35f);
+        int cpu = Random.Range(20, 90);
+        int memory = Random.Range(40, 85);
+        int power = Random.Range(350, 600);
+
+        temperatureText.text = $"TEMPERATURE: {temperature:F1} °C";
+        cpuUsageText.text = $"CPU USAGE: {cpu}%";
+        memoryUsageText.text = $"MEMORY USAGE: {memory}%";
+        powerUsageText.text = $"POWER USAGE: {power} W";
+    }
+}
+~~~
+
+3. In the Hierarchy, create an empty GameObject under DataCenterCanvas and name it TelemetryController.
+4. Attach the DataCenterTelemetry component to TelemetryController.
+5. In the Inspector, assign the four matching TextMeshPro objects from ServerRackInfoPanel to the Temperature Text, CPU Usage Text, Memory Usage Text, and Power Usage Text fields.
+6. Enter Play mode and walk into the rack trigger area. The dashboard should appear and the four readings should change every two seconds.
+
+> These are simulated demonstration values, not live sensor readings. The current script uses random ranges and does not yet implement alert thresholds or n8n communication.
+
 ## Current implementation notes
 
 - The proximity trigger and panel visibility have been tested in the Unity scene.
-- The panel currently uses a basic Unity UI Panel. Monitoring labels and simulated telemetry values are the next implementation step.
-- Telemetry is simulated unless a real data source is connected.
+- The dashboard is visible when the player enters the rack area.
+- Simulated temperature, CPU, memory, and power values update every two seconds.
+- Next planned steps: visual alert states, then Unity-to-n8n webhook integration.
